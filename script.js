@@ -9,7 +9,7 @@ const errorBox = document.querySelector(".player__error");
 
 function togglePlay() {
   if (video.paused) {
-    video.play().catch(() => {}); // ignore play() rejections (e.g. load failure)
+    video.play().catch(showError);
   } else {
     video.pause();
   }
@@ -20,29 +20,37 @@ function updateButton() {
 }
 
 function handleProgress() {
-  if (!video.duration) return; // metadata not loaded yet
-  const percent = (video.currentTime / video.duration) * 100;
+  const percent = video.duration
+    ? (video.currentTime / video.duration) * 100
+    : 0;
   progressFilled.style.width = `${percent}%`;
 }
 
 function scrub(e) {
   if (!video.duration) return;
   video.currentTime = (e.offsetX / progress.offsetWidth) * video.duration;
+  handleProgress();
 }
 
 function skip() {
   video.currentTime += parseFloat(this.dataset.skip);
+  handleProgress();
 }
 
 function showError() {
-  errorBox.textContent = "Sorry, the video could not be loaded.";
+  errorBox.textContent = "Error: the video failed to load.";
+  errorBox.hidden = false;
   errorBox.style.display = "block";
 }
+
+// Progress bar: update on every event that can change time or duration
+["timeupdate", "loadedmetadata", "seeked", "play", "pause", "ended"].forEach(
+  (evt) => video.addEventListener(evt, handleProgress)
+);
 
 video.addEventListener("click", togglePlay);
 video.addEventListener("play", updateButton);
 video.addEventListener("pause", updateButton);
-video.addEventListener("timeupdate", handleProgress);
 video.addEventListener("error", showError);
 
 toggle.addEventListener("click", togglePlay);
@@ -62,3 +70,8 @@ progress.addEventListener("mousemove", (e) => mousedown && scrub(e));
 progress.addEventListener("mousedown", () => (mousedown = true));
 progress.addEventListener("mouseup", () => (mousedown = false));
 progress.addEventListener("mouseleave", () => (mousedown = false));
+
+// Initial state on page load
+handleProgress();
+updateButton();
+if (video.error) showError(); // error happened before the script attached
