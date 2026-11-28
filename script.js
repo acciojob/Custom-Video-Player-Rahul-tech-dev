@@ -20,9 +20,9 @@ function updateButton() {
 }
 
 function handleProgress() {
-  if (!video.duration) return; // not loaded yet
+  if (!video.duration) return; // metadata not loaded yet
   const percent = (video.currentTime / video.duration) * 100;
-  progressFilled.style.flexBasis = `${percent}%`;
+  progressFilled.style.width = `${percent}%`;
 }
 
 function scrub(e) {
